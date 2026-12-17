@@ -41,6 +41,8 @@ class Model:
         self._grafo = grafo
         return self._grafo
 
+    def valid_neighbors(self, point, soglia):
+        return {el for el in self._grafo.neighbors(point) if self._grafo[point][el]["correlazione"] > soglia}
 
     def ricerca_cammino(self, gene_sorgente, soglia):
         """
@@ -50,4 +52,22 @@ class Model:
         :return: una tupla (cammino, costo), dove cammino è una lista di Gene.
                  Se non si può percorrere alcun arco, ([gene_sorgente], 0).
         """
-        # TODO
+        self._soglia = soglia
+        self._best = [gene_sorgente]
+        self._weight = 0
+        self.recursion(gene_sorgente, [gene_sorgente], 0)
+        return self._best, self._weight
+
+
+    def recursion(self, point, ps, tot):
+        acceptable_values = self.valid_neighbors(point, self._soglia) - set(ps) #evita le ripetizioni, differenza tra insiemi
+        if len(acceptable_values) == 0:
+            if tot > self._weight:
+                self._weight = tot
+                self._best = [el for el in ps] #shallow copy, equivalente a fare ps.copy()
+            return
+        for el in acceptable_values:
+            ps.append(el)
+            delta = self._grafo[point][el]["correlazione"]
+            self.recursion(el, ps, tot+delta)
+            ps.pop()
